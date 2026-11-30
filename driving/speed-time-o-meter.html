@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dual-Mode Speed &amp; Pace Speedometer (A + B)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --phosphor-mint: #dffaf0;
+      --phosphor-mint-glow: rgba(167, 243, 208, 0.35);
+      --retro-amber: #ff6b4a;
+      --retro-amber-glow: rgba(255, 107, 74, 0.42);
+      --dash-bg: #08090b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--dash-bg);
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-retro {
+      font-family: 'Antonio', 'Arial Narrow', sans-serif;
+    }
+
+    .font-digital {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       Shared Full-Viewport App Shell
+       ========================================================================= */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 100dvh;
+      height: 100dvh;
+      padding: 0.55rem;
+      gap: 0.55rem;
+      background: radial-gradient(circle at 50% 0%, #16181f 0%, #07080a 75%);
+    }
+
+    .view-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       VERSION A: Modern Circular Dial (Portrait Stacked / Landscape Side-by-Side)
+       ========================================================================= */
+    .view-a-shell {
+      width: 100%;
+      height: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      margin: 0 auto;
+    }
+
+    .view-a-dial-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .view-a-dial-wrap {
+      width: min(84vw, 48dvh, 410px);
+      height: min(84vw, 48dvh, 410px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+
+    .view-a-digital-col {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    /* Center hub interactive hover & press states (Version A) */
+    .hub-button {
+      cursor: pointer;
+      outline: none;
+    }
+    .hub-button .hub-halo {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform-origin: 250px 250px;
+      opacity: 0;
+    }
+    .hub-button:hover .hub-halo,
+    .hub-button:focus-visible .hub-halo {
+      opacity: 0.35;
+      transform: scale(1.15);
+    }
+    .hub-button .hub-core {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 250px 250px;
+    }
+    .hub-button:active .hub-core {
+      transform: scale(0.88);
+    }
+
+    /* Version A Landscape: Analog on Left, Digital on Right */
+    @media (orientation: landscape) and (min-width: 520px) {
+      .view-a-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        align-items: center;
+        gap: 1.5rem;
+        padding: 0 0.75rem;
+      }
+
+      .view-a-dial-wrap {
+        width: min(44vw, 72dvh, 460px);
+        height: min(44vw, 72dvh, 460px);
+      }
+
+      .view-a-digital-col {
+        max-width: none;
+      }
+
+      .view-a-readout-val {
+        font-size: clamp(2.35rem, 5.5vw, 4.25rem) !important;
+        line-height: 1.05 !important;
+      }
+    }
+
+    /* Version A compact short landscape screens */
+    @media (orientation: landscape) and (max-height: 440px) {
+      .view-a-dial-wrap {
+        width: min(40vw, 66dvh);
+        height: min(40vw, 66dvh);
+      }
+      .view-a-readout-val {
+        font-size: clamp(1.8rem, 4.6vw, 2.75rem) !important;
+      }
+      .view-a-card {
+        padding: 0.65rem 0.9rem !important;
+      }
+    }
+
+    /* =========================================================================
+       VERSION B: Retro 1960s Horizontal Sweep Cluster
+       ========================================================================= */
+    .cluster-housing {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 1.25rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0) 14%),
+        radial-gradient(ellipse at 50% 100%, #1c1f24 0%, #0e1013 58%, #090a0c 100%);
+      border: 2px solid #2b2f36;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -2px 0 rgba(255, 255, 255, 0.14),
+        inset 0 24px 48px rgba(0, 0, 0, 0.75),
+        0 18px 40px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+
+    .chrome-bar-top {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, #3f444d 0%, #c8d0da 20%, #f4f7fa 50%, #c8d0da 80%, #3f444d 100%);
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .chrome-bar-bottom {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #2a2e35 0%, #9ca3af 25%, #e5e7eb 50%, #9ca3af 75%, #2a2e35 100%);
+      opacity: 0.45;
+      flex-shrink: 0;
+    }
+
+    .glass-glare {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        175deg,
+        rgba(255, 255, 255, 0.055) 0%,
+        rgba(255, 255, 255, 0.015) 26%,
+        rgba(255, 255, 255, 0) 27%
+      );
+      z-index: 20;
+    }
+
+    .retro-gauge-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .retro-gauge-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .glow-mint {
+      color: var(--phosphor-mint);
+      text-shadow: 0 0 18px var(--phosphor-mint-glow), 0 0 4px rgba(223, 250, 240, 0.4);
+    }
+
+    .glow-amber {
+      color: var(--retro-amber);
+      text-shadow: 0 0 18px var(--retro-amber-glow), 0 0 4px rgba(255, 107, 74, 0.45);
+    }
+
+    .digital-deck {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 0.5rem;
+      padding: 0 0.75rem 0.65rem 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .digital-pod {
+      background: linear-gradient(180deg, #07080a 0%, #0e1014 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 0.75rem;
+      padding: 0.5rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color 0.2s ease;
+    }
+
+    .digital-pod.is-primary {
+      border-color: rgba(223, 250, 240, 0.35);
+    }
+
+    .digital-pod.is-secondary {
+      border-color: rgba(255, 107, 74, 0.35);
+    }
+
+    .pivot-swap-btn {
+      background: linear-gradient(180deg, #1b1e24 0%, #0d0f12 100%);
+      border: 1px solid #383e48;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.7);
+      border-radius: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+      min-width: 110px;
+    }
+
+    .pivot-swap-btn:hover {
+      border-color: #ff6b4a;
+      background: linear-gradient(180deg, #232730 0%, #121419 100%);
+    }
+
+    .pivot-swap-btn:active {
+      transform: scale(0.95);
+    }
+
+    .odo-drum {
+      background: #050607;
+      border: 1px solid #2c313a;
+      border-radius: 0.35rem;
+      padding: 0.15rem 0.45rem;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+      letter-spacing: 0.08em;
+    }
+
+    /* Version B Portrait Adjustments */
+    @media (orientation: portrait) {
+      .app-shell {
+        height: auto;
+        min-height: 100dvh;
+      }
+
+      .cluster-housing {
+        height: auto;
+      }
+
+      .retro-gauge-stage {
+        aspect-ratio: 1000 / 340;
+      }
+
+      .digital-deck {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 0.55rem;
+        padding: 0.25rem 0.65rem 0.75rem 0.65rem;
+      }
+
+      .pivot-swap-btn {
+        grid-column: 1 / -1;
+        order: 3;
+        flex-direction: row;
+        gap: 0.75rem;
+        padding: 0.55rem 0.85rem;
+      }
+
+      .retro-digital-val {
+        font-size: clamp(1.9rem, 8.5vw, 3.1rem) !important;
+      }
+    }
+
+    /* Version B Landscape */
+    @media (orientation: landscape) {
+      .retro-digital-val {
+        font-size: clamp(1.85rem, 5vw, 4.1rem);
+        line-height: 1;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 440px) {
+      .app-shell {
+        padding: 0.3rem 0.45rem;
+        gap: 0.35rem;
+      }
+      .digital-deck {
+        padding: 0 0.55rem 0.4rem 0.55rem;
+        gap: 0.45rem;
+      }
+      .digital-pod {
+        padding: 0.3rem 0.65rem;
+      }
+      .retro-digital-val {
+        font-size: clamp(1.6rem, 4.5vw, 2.7rem);
+      }
+      .pivot-swap-btn {
+        padding: 0.25rem 0.65rem;
+        min-width: 94px;
+      }
+    }
+
+    /* =========================================================================
+       Shared Unified Bottom Control Bar
+       ========================================================================= */
+    .control-bar {
+      flex-shrink: 0;
+      width: 100%;
+      background: rgba(16, 18, 22, 0.94);
+      border: 1px solid #272b33;
+      border-radius: 0.95rem;
+      padding: 0.45rem 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 0.75rem;
+    }
+
+    .control-bar.is-collapsed {
+      padding: 0.32rem 0.65rem;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].unified-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].unified-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #23272f;
+      border: 1px solid #323741;
+    }
+    input[type="range"].unified-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #f43f5e;
+      border: 2px solid #f4f4f5;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
+      margin-top: -8px;
+      transition: transform 0.12s ease, background-color 0.2s ease;
+    }
+    input[type="range"].unified-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].unified-slider::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #23272f;
+      border: 1px solid #323741;
+    }
+    input[type="range"].unified-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #f43f5e;
+      border: 2px solid #f4f4f5;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
+    }
+
+    /* Retro theme accent for slider thumb when in Mode B */
+    body.mode-b input[type="range"].unified-slider::-webkit-slider-thumb {
+      background: #ff4d2e;
+      box-shadow: 0 0 10px rgba(255, 77, 46, 0.6);
+    }
+    body.mode-b input[type="range"].unified-slider::-moz-range-thumb {
+      background: #ff4d2e;
+      box-shadow: 0 0 10px rgba(255, 77, 46, 0.6);
+    }
+  </style>
+</head>
+<body class="mode-a">
+  <div class="app-shell">
+
+    <!-- =======================================================================
+         MAIN DISPLAY STAGE (Toggles seamlessly between Version A and Version B)
+         ======================================================================= -->
+    <main class="view-stage">
+
+      <!-- *******************************************************************
+           VERSION A: Modern Circular Dual-Ring Dial + Responsive Digital Cards
+           ******************************************************************* -->
+      <section id="view-a" class="view-a-shell" aria-label="Version A Circular Speedometer">
+        <!-- Left (Landscape) / Top (Portrait): Analog Circular Dial -->
+        <div class="view-a-dial-col">
+          <div class="view-a-dial-wrap relative">
+            <svg
+              id="dial-a-svg"
+              viewBox="0 0 500 500"
+              class="w-full h-full drop-shadow-[0_20px_45px_rgba(0,0,0,0.85)] select-none"
+              role="img"
+              aria-label="Circular Speed and Pace Speedometer"
+            >
+              <defs>
+                <filter id="a-red-glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <filter id="a-needle-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.7" />
+                </filter>
+
+                <radialGradient id="a-dial-bg" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#141417" />
+                  <stop offset="70%" stop-color="#09090b" />
+                  <stop offset="100%" stop-color="#030304" />
+                </radialGradient>
+
+                <linearGradient id="a-bezel-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#27272a" />
+                  <stop offset="50%" stop-color="#09090b" />
+                  <stop offset="100%" stop-color="#18181b" />
+                </linearGradient>
+              </defs>
+
+              <!-- Outer Bezel & Matte Black Dial -->
+              <circle cx="250" cy="250" r="244" fill="url(#a-bezel-grad)" stroke="#27272a" stroke-width="2" />
+              <circle cx="250" cy="250" r="236" fill="url(#a-dial-bg)" />
+
+              <!-- Outer Red Ring & Inner White Ring -->
+              <path id="a-outer-arc" fill="none" stroke="#ef233c" stroke-width="6" stroke-linecap="round" filter="url(#a-red-glow)" />
+              <path id="a-inner-arc" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+
+              <!-- Dynamic Scales -->
+              <g id="a-outer-ticks"></g>
+              <g id="a-inner-ticks"></g>
+
+              <!-- Stacked Bottom Dial Labels -->
+              <g text-anchor="middle">
+                <text id="a-label-outer" x="250" y="356" fill="#f43f5e" font-size="16.5" font-weight="700" letter-spacing="0.02em">
+                  Miles per hour
+                </text>
+                <text id="a-label-inner" x="250" y="381" fill="#ffffff" font-size="16.5" font-weight="700" letter-spacing="0.02em">
+                  Minutes per 5 mi
+                </text>
+              </g>
+
+              <!-- Coral-Pink Needle -->
+              <g id="a-needle-group" transform="rotate(135 250 250)" filter="url(#a-needle-shadow)">
+                <polygon points="232,246.5 418,248.8 418,251.2 232,253.5" fill="#fb7185" />
+              </g>
+
+              <!-- Interactive Clickable Center Hub -->
+              <g id="a-center-hub" class="hub-button" role="button" tabindex="0" aria-label="Swap outer and inner rings">
+                <circle cx="250" cy="250" r="36" fill="transparent" />
+                <circle class="hub-halo" cx="250" cy="250" r="24" fill="#fb7185" />
+                <circle class="hub-core" cx="250" cy="250" r="16" fill="#fb7185" stroke="#18181b" stroke-width="2.5" />
+                <circle class="hub-core" cx="250" cy="250" r="5" fill="#fda4af" opacity="0.7" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Hub Hint Pill -->
+          <div class="mt-1 flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] text-zinc-400">
+            <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+            <span>Tap center hub to swap rings</span>
+            <span class="text-zinc-600">•</span>
+            <span id="a-ring-status" class="text-zinc-200 font-semibold">Outer: Speed</span>
+          </div>
+        </div>
+
+        <!-- Right (Landscape) / Bottom (Portrait): Prominent Digital Readout Cards -->
+        <div class="view-a-digital-col">
+          <div class="grid grid-cols-2 sm:grid-cols-2 landscape:grid-cols-1 gap-3">
+            <!-- Speed Card -->
+            <div id="a-card-speed" class="view-a-card bg-zinc-900/85 border border-rose-500/50 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-colors duration-200">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs uppercase tracking-widest font-bold text-zinc-400">Speed</span>
+                <span id="a-dot-speed" class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]"></span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="a-readout-speed" class="view-a-readout-val font-digital text-4xl sm:text-5xl font-extrabold text-rose-400">65.0</span>
+                <span id="a-readout-speed-unit" class="text-sm sm:text-base font-bold text-zinc-400">mph</span>
+              </div>
+            </div>
+
+            <!-- Pace Card -->
+            <div id="a-card-pace" class="view-a-card bg-zinc-900/85 border border-zinc-700/80 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-colors duration-200">
+              <div class="flex items-center justify-between mb-1">
+                <span id="a-readout-pace-title" class="text-xs uppercase tracking-widest font-bold text-zinc-400">Pace / 5 mi</span>
+                <span id="a-dot-pace" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="a-readout-pace" class="view-a-readout-val font-digital text-4xl sm:text-5xl font-extrabold text-white">4.6</span>
+                  <span id="a-readout-pace-unit" class="text-sm sm:text-base font-bold text-zinc-400">min</span>
+                </div>
+                <span id="a-readout-pace-hms" class="text-xs sm:text-sm font-digital font-semibold text-zinc-400">4m 37s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- *******************************************************************
+           VERSION B: Retro 1960s Horizontal Sweep Cluster + Integrated Digital
+           ******************************************************************* -->
+      <section id="view-b" class="cluster-housing hidden" aria-label="Version B Retro Horizontal Speedometer">
+        <div class="chrome-bar-top"></div>
+        <div class="glass-glare"></div>
+
+        <!-- Top Corner Scale Badges -->
+        <div class="absolute top-2.5 left-3.5 right-3.5 z-10 flex items-center justify-between pointer-events-none">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-zinc-900/80 border border-zinc-700/70 text-[10px] font-bold tracking-widest uppercase text-zinc-400">
+              RETRO SWEEP
+            </span>
+            <span id="b-badge-top" class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase glow-mint">
+              TOP: MPH
+            </span>
+          </div>
+          <span id="b-badge-bot" class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase glow-amber">
+            INNER: MIN / 5 MI
+          </span>
+        </div>
+
+        <!-- Fanned Analog Horizontal SVG -->
+        <div class="retro-gauge-stage">
+          <svg
+            id="retro-b-svg"
+            viewBox="0 0 1000 320"
+            preserveAspectRatio="xMidYMid meet"
+            class="retro-gauge-svg"
+            role="img"
+            aria-label="Retro Horizontal Fanned Speedometer"
+          >
+            <defs>
+              <filter id="b-mint-glow" x="-15%" y="-15%" width="130%" height="130%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="b-amber-glow" x="-15%" y="-15%" width="130%" height="130%">
+                <feGaussianBlur stdDeviation="2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="b-needle-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.85" />
+                <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ff3b1f" flood-opacity="0.65" />
+              </filter>
+
+              <linearGradient id="b-dash-recess" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#060708" stop-opacity="0.7" />
+                <stop offset="50%" stop-color="#13161b" stop-opacity="0.2" />
+                <stop offset="100%" stop-color="#050607" stop-opacity="0.85" />
+              </linearGradient>
+
+              <linearGradient id="b-needle-grad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#d9260f" />
+                <stop offset="45%" stop-color="#ff3b1f" />
+                <stop offset="100%" stop-color="#ff7a59" />
+              </linearGradient>
+            </defs>
+
+            <rect x="0" y="0" width="1000" height="320" fill="url(#b-dash-recess)" />
+            <line x1="28" y1="126" x2="972" y2="126" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1" />
+            <line x1="145" y1="214" x2="855" y2="214" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1" />
+
+            <!-- Dynamic Fanned Scales -->
+            <g id="b-top-scale"></g>
+            <g id="b-bot-scale"></g>
+
+            <!-- Sweeping Blaze-Orange Needle -->
+            <g id="b-needle" transform="rotate(-52 500 445)" filter="url(#b-needle-glow)">
+              <polygon points="493.5,445 497.5,64 502.5,64 506.5,445" fill="url(#b-needle-grad)" />
+              <line x1="500" y1="440" x2="500" y2="68" stroke="#ffd2c4" stroke-width="1.2" stroke-opacity="0.7" />
+            </g>
+
+            <!-- Center Pivot Hood (clickable to swap) -->
+            <g id="b-pivot-hit" class="cursor-pointer" role="button" tabindex="0" aria-label="Swap top and inner scales">
+              <path d="M 415 320 L 442 292 L 558 292 L 585 320 Z" fill="#111318" stroke="#3a404a" stroke-width="1.5" />
+              <line x1="444" y1="294" x2="556" y2="294" stroke="#9ca3af" stroke-opacity="0.45" stroke-width="1.2" />
+              <text x="500" y="311" fill="#9ca3af" font-size="10.5" font-weight="700" letter-spacing="0.14em" text-anchor="middle">
+                TAP TO SWAP
+              </text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Integrated Digital Deck (Speed | Swap Hub | Pace) -->
+        <div class="digital-deck">
+          <!-- Speed Pod -->
+          <div id="b-pod-speed" class="digital-pod is-primary">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-zinc-400">Speed</span>
+              <span id="b-tag-speed" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-200/10 text-emerald-100 border border-emerald-200/25">
+                Top Scale
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="b-readout-speed" class="retro-digital-val font-digital font-extrabold glow-mint">65.0</span>
+              <span id="b-readout-speed-unit" class="text-xs sm:text-base font-bold uppercase tracking-wider text-zinc-400">mph</span>
+            </div>
+          </div>
+
+          <!-- Center Swap Odometer Hub -->
+          <button id="b-btn-swap" type="button" class="pivot-swap-btn" aria-label="Swap top and inner scales">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Swap Scales</span>
+            <div class="odo-drum flex items-center gap-1.5 text-xs font-digital font-bold text-zinc-200">
+              <svg class="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span id="b-swap-label">SPD / PCE</span>
+            </div>
+          </button>
+
+          <!-- Pace Pod -->
+          <div id="b-pod-pace" class="digital-pod is-secondary">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span id="b-readout-pace-title" class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-zinc-400">MIN / 5 MI</span>
+              <span id="b-tag-pace" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                Inner Scale
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <div class="flex items-baseline gap-1.5">
+                <span id="b-readout-pace" class="retro-digital-val font-digital font-extrabold glow-amber">4.6</span>
+                <span id="b-readout-pace-unit" class="text-xs sm:text-base font-bold uppercase tracking-wider text-zinc-400">min</span>
+              </div>
+              <span id="b-readout-pace-hms" class="text-xs sm:text-sm font-digital font-semibold text-zinc-400">4m 37s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chrome-bar-bottom"></div>
+      </section>
+
+    </main>
+
+    <!-- =======================================================================
+         UNIFIED BOTTOM CONTROL BAR (Style A/B + Units + Demo + Sim Slider)
+         ======================================================================= -->
+    <section id="control-bar" class="control-bar" aria-label="Speedometer Controls">
+      <!-- Left Group: Style Switcher (A / B) + Unit Toggle (MI / KM) + Demo -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Style Mode Switcher -->
+        <div class="inline-flex p-0.5 rounded-xl bg-zinc-950 border border-zinc-800" role="group" aria-label="Gauge Style Toggle">
+          <button id="btn-mode-a" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-rose-500 text-white shadow-sm">
+            Dial A
+          </button>
+          <button id="btn-mode-b" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-zinc-400 hover:text-zinc-200">
+            Retro B
+          </button>
+        </div>
+
+        <!-- Unit Toggle (Miles / Kilometers) -->
+        <div class="inline-flex p-0.5 rounded-xl bg-zinc-950 border border-zinc-800" role="group" aria-label="Unit System Toggle">
+          <button id="btn-unit-mi" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-zinc-800 text-white">
+            MI (5 mi)
+          </button>
+          <button id="btn-unit-km" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-zinc-400 hover:text-zinc-200">
+            KM (10 km)
+          </button>
+        </div>
+
+        <!-- Demo Sweep Button -->
+        <button
+          id="btn-demo"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 active:scale-95 transition-all"
+        >
+          <svg id="demo-icon" class="w-3.5 h-3.5 text-rose-400" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span id="demo-label">Demo</span>
+        </button>
+
+        <!-- Live GPS Toggle Button -->
+        <button
+          id="btn-gps"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 active:scale-95 transition-all"
+          aria-pressed="false"
+        >
+          <span id="gps-btn-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          <span id="gps-btn-label">Live GPS</span>
+        </button>
+      </div>
+
+      <!-- Middle Group: Simulated Speed Slider & Presets (Collapsible, hidden when GPS is active) -->
+      <div id="sim-slider-wrap" class="flex-1 min-w-[210px] flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+        <div class="flex-1 min-w-[130px] flex items-center gap-2">
+          <input
+            id="speed-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="0.5"
+            value="65"
+            class="unified-slider w-full"
+            aria-label="Adjust simulated speed"
+          />
+          <span id="slider-range-label" class="hidden lg:inline text-[11px] font-digital text-zinc-500 whitespace-nowrap">0–100 mph</span>
+        </div>
+
+        <!-- Quick Presets -->
+        <div id="preset-buttons" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- Live GPS Telemetry & Status Bar (Shown when GPS is active or reporting an error) -->
+      <div id="gps-status-wrap" class="hidden flex-1 min-w-[210px] flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="gps-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="gps-status-text" class="font-semibold text-zinc-200 truncate">Acquiring GPS signal…</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="gps-accuracy-pill" class="hidden px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 font-digital text-[11px] text-zinc-400">±--</span>
+          <span id="gps-source-pill" class="hidden px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-emerald-400">GPS</span>
+          <span id="gps-wakelock-pill" class="hidden px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-sky-400" title="Screen Wake Lock active">Awake</span>
+        </div>
+      </div>
+
+      <!-- Right Group: Collapse Sim Bar for Maximum Screen Real Estate -->
+      <button
+        id="btn-toggle-sim"
+        type="button"
+        class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-all"
+        aria-expanded="true"
+      >
+        Hide Sim
+      </button>
+    </section>
+
+  </div>
+
+  <script>
+    /**
+     * Dual-Mode Speed & Pace Speedometer (Version A + Version B)
+     * Unified state engine driving both the Modern Circular Dial (A) and
+     * Retro 1960s Horizontal Sweep Cluster (B), structured for easy GPS hookup.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // Shared Constants & Unit Definitions
+      // =========================================================================
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const MPH_TO_KMH = 1.60934;
+
+      // Version A (Circular Dial) Geometry
+      const A_CX = 250;
+      const A_CY = 250;
+      const A_START_ANGLE = 135;
+      const A_SWEEP_ANGLE = 270;
+      const A_OUTER_R = 178;
+      const A_INNER_R = 152;
+
+      // Version B (Retro Horizontal Fan) Geometry
+      const B_CX = 500;
+      const B_CY = 445;
+      const B_MAX_SWEEP = 52; // -52° to +52°
+      const B_Y_TOP_NUM = 84;
+      const B_Y_TICK_TOP = 136;
+      const B_Y_TICK_MAJ_BOT = 204;
+      const B_Y_TICK_MIN_BOT = 178;
+      const B_Y_IN_TICK_TOP = 218;
+      const B_Y_IN_TICK_BOT = 232;
+      const B_Y_IN_NUM = 258;
+
+      const UNIT_CONFIG = {
+        mi: {
+          maxSpeed: 100,
+          speedUnit: 'mph',
+          speedLabel: 'Miles per hour',
+          speedShort: 'MPH',
+          paceLabel: 'Minutes per 5 mi',
+          paceShort: 'MIN / 5 MI',
+          paceTitle: 'Pace / 5 mi',
+          paceNumerator: 300, // 5 mi * 60 min/hr
+          paceTicksA: [60, 40, 30, 20, 15, 12, 10, 8, 6, 5, 4, 3.5, 3],
+          paceTicksB: [60, 30, 20, 15, 12, 10, 8, 6, 5, 4, 3],
+          presets: [0, 30, 55, 70, 85]
+        },
+        km: {
+          maxSpeed: 130,
+          speedUnit: 'km/h',
+          speedLabel: 'Kilometres per hour',
+          speedShort: 'KM/H',
+          paceLabel: 'Minutes per 10 km',
+          paceShort: 'MIN / 10 KM',
+          paceTitle: 'Pace / 10 km',
+          paceNumerator: 600, // 10 km * 60 min/hr
+          paceTicksA: [60, 40, 30, 24, 20, 15, 12, 10, 9, 8, 7, 6, 5],
+          paceTicksB: [60, 40, 30, 20, 15, 12, 10, 8, 7, 6, 5],
+          presets: [0, 50, 80, 100, 120]
+        }
+      };
+
+      // =========================================================================
+      // Unified Application State
+      // =========================================================================
+      const state = {
+        mode: 'A',            // 'A' (Circular Dial) | 'B' (Retro Horizontal)
+        unit: 'mi',           // 'mi' | 'km'
+        isSwapped: false,     // false: Speed primary, Pace secondary | true: swapped
+        targetSpeed: 65,      // Target speed in active unit
+        displaySpeed: 65,     // Smoothly interpolated display speed
+        isDemoRunning: false,
+        isSimCollapsed: false,
+        isGpsActive: false,
+        gpsWatchId: null,
+        lastGpsFix: null,     // { lat, lon, time } for Haversine fallback
+        lastGpsAccuracy: null,// Accuracy in meters
+        lastGpsMps: null,     // Last valid speed in m/s
+        wakeLock: null,       // Screen Wake Lock sentinel
+        demoPhase: 0,
+        lastFrameTime: 0
+      };
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const elViewA = document.getElementById('view-a');
+      const elViewB = document.getElementById('view-b');
+
+      // Version A Elements
+      const aOuterArc = document.getElementById('a-outer-arc');
+      const aInnerArc = document.getElementById('a-inner-arc');
+      const aOuterTicks = document.getElementById('a-outer-ticks');
+      const aInnerTicks = document.getElementById('a-inner-ticks');
+      const aLabelOuter = document.getElementById('a-label-outer');
+      const aLabelInner = document.getElementById('a-label-inner');
+      const aNeedleGroup = document.getElementById('a-needle-group');
+      const aCenterHub = document.getElementById('a-center-hub');
+      const aRingStatus = document.getElementById('a-ring-status');
+      const aCardSpeed = document.getElementById('a-card-speed');
+      const aCardPace = document.getElementById('a-card-pace');
+      const aDotSpeed = document.getElementById('a-dot-speed');
+      const aDotPace = document.getElementById('a-dot-pace');
+      const aReadoutSpeed = document.getElementById('a-readout-speed');
+      const aReadoutSpeedUnit = document.getElementById('a-readout-speed-unit');
+      const aReadoutPaceTitle = document.getElementById('a-readout-pace-title');
+      const aReadoutPace = document.getElementById('a-readout-pace');
+      const aReadoutPaceUnit = document.getElementById('a-readout-pace-unit');
+      const aReadoutPaceHms = document.getElementById('a-readout-pace-hms');
+
+      // Version B Elements
+      const bTopScale = document.getElementById('b-top-scale');
+      const bBotScale = document.getElementById('b-bot-scale');
+      const bNeedle = document.getElementById('b-needle');
+      const bPivotHit = document.getElementById('b-pivot-hit');
+      const bBtnSwap = document.getElementById('b-btn-swap');
+      const bSwapLabel = document.getElementById('b-swap-label');
+      const bBadgeTop = document.getElementById('b-badge-top');
+      const bBadgeBot = document.getElementById('b-badge-bot');
+      const bPodSpeed = document.getElementById('b-pod-speed');
+      const bPodPace = document.getElementById('b-pod-pace');
+      const bTagSpeed = document.getElementById('b-tag-speed');
+      const bTagPace = document.getElementById('b-tag-pace');
+      const bReadoutSpeed = document.getElementById('b-readout-speed');
+      const bReadoutSpeedUnit = document.getElementById('b-readout-speed-unit');
+      const bReadoutPaceTitle = document.getElementById('b-readout-pace-title');
+      const bReadoutPace = document.getElementById('b-readout-pace');
+      const bReadoutPaceUnit = document.getElementById('b-readout-pace-unit');
+      const bReadoutPaceHms = document.getElementById('b-readout-pace-hms');
+
+      // Shared Controls
+      const btnModeA = document.getElementById('btn-mode-a');
+      const btnModeB = document.getElementById('btn-mode-b');
+      const btnUnitMi = document.getElementById('btn-unit-mi');
+      const btnUnitKm = document.getElementById('btn-unit-km');
+      const btnDemo = document.getElementById('btn-demo');
+      const demoLabel = document.getElementById('demo-label');
+      const demoIcon = document.getElementById('demo-icon');
+      const btnGps = document.getElementById('btn-gps');
+      const gpsBtnDot = document.getElementById('gps-btn-dot');
+      const gpsBtnLabel = document.getElementById('gps-btn-label');
+      const gpsStatusWrap = document.getElementById('gps-status-wrap');
+      const gpsStatusDot = document.getElementById('gps-status-dot');
+      const gpsStatusText = document.getElementById('gps-status-text');
+      const gpsAccuracyPill = document.getElementById('gps-accuracy-pill');
+      const gpsSourcePill = document.getElementById('gps-source-pill');
+      const gpsWakelockPill = document.getElementById('gps-wakelock-pill');
+      const speedSlider = document.getElementById('speed-slider');
+      const sliderRangeLabel = document.getElementById('slider-range-label');
+      const presetButtons = document.getElementById('preset-buttons');
+      const controlBar = document.getElementById('control-bar');
+      const simSliderWrap = document.getElementById('sim-slider-wrap');
+      const btnToggleSim = document.getElementById('btn-toggle-sim');
+
+      // =========================================================================
+      // SVG & Math Helpers
+      // =========================================================================
+      function degToRad(deg) {
+        return (deg * Math.PI) / 180;
+      }
+
+      function createSvgEl(tag, attrs) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      // Version A helpers
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = degToRad(angleDeg);
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function describeArc(cx, cy, r, startAngle, endAngle) {
+        const start = polarToCartesian(cx, cy, r, startAngle);
+        const end = polarToCartesian(cx, cy, r, endAngle);
+        const largeArc = endAngle - startAngle <= 180 ? '0' : '1';
+        return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+      }
+
+      function speedToAngleA(speed, maxSpeed) {
+        const clamped = Math.max(0, Math.min(maxSpeed, speed));
+        return A_START_ANGLE + (clamped / maxSpeed) * A_SWEEP_ANGLE;
+      }
+
+      // Version B helpers
+      function speedToAngleB(speed, maxSpeed) {
+        const clamped = Math.max(0, Math.min(maxSpeed, speed));
+        return -B_MAX_SWEEP + (clamped / maxSpeed) * (B_MAX_SWEEP * 2);
+      }
+
+      function projectX(y, angleDeg) {
+        return B_CX + (B_CY - y) * Math.tan(degToRad(angleDeg));
+      }
+
+      /**
+       * Calculates great-circle distance in meters between two GPS coordinates (Haversine).
+       */
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000; // Earth radius in meters
+        const dLat = degToRad(lat2 - lat1);
+        const dLon = degToRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(degToRad(lat1)) * Math.cos(degToRad(lat2)) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      // =========================================================================
+      // Version A Rendering (Circular Dual-Ring Dial)
+      // =========================================================================
+      function initVersionAStatic() {
+        aOuterArc.setAttribute('d', describeArc(A_CX, A_CY, A_OUTER_R, A_START_ANGLE, A_START_ANGLE + A_SWEEP_ANGLE));
+        aInnerArc.setAttribute('d', describeArc(A_CX, A_CY, A_INNER_R, A_START_ANGLE, A_START_ANGLE + A_SWEEP_ANGLE));
+      }
+
+      function renderVersionAScale(container, scaleType, ringPosition) {
+        container.innerHTML = '';
+        const cfg = UNIT_CONFIG[state.unit];
+        const isOuter = ringPosition === 'outer';
+        const color = isOuter ? '#ef233c' : '#ffffff';
+        const baseR = isOuter ? A_OUTER_R : A_INNER_R;
+        const dir = isOuter ? 1 : -1;
+
+        if (scaleType === 'speed') {
+          for (let s = 0; s <= cfg.maxSpeed; s += 5) {
+            const isMajor = s % 10 === 0;
+            const angle = speedToAngleA(s, cfg.maxSpeed);
+            const len = isMajor ? 11 : 6;
+            const p1 = polarToCartesian(A_CX, A_CY, baseR + dir * 2, angle);
+            const p2 = polarToCartesian(A_CX, A_CY, baseR + dir * (2 + len), angle);
+
+            container.appendChild(
+              createSvgEl('line', {
+                x1: p1.x.toFixed(2),
+                y1: p1.y.toFixed(2),
+                x2: p2.x.toFixed(2),
+                y2: p2.y.toFixed(2),
+                stroke: color,
+                'stroke-width': isMajor ? '3' : '1.8',
+                'stroke-linecap': 'round',
+                opacity: isMajor ? '1' : '0.8'
+              })
+            );
+
+            if (isMajor) {
+              const lp = polarToCartesian(A_CX, A_CY, isOuter ? baseR + 32 : baseR - 27, angle);
+              const txt = createSvgEl('text', {
+                x: lp.x.toFixed(2),
+                y: lp.y.toFixed(2),
+                fill: color,
+                'font-size': isOuter ? '20' : '14.5',
+                'font-weight': '800',
+                'text-anchor': 'middle',
+                'dominant-baseline': 'central'
+              });
+              txt.textContent = String(s);
+              container.appendChild(txt);
+            }
+          }
+        } else {
+          cfg.paceTicksA.forEach((paceMin) => {
+            const speed = cfg.paceNumerator / paceMin;
+            if (speed > cfg.maxSpeed + 0.01) return;
+
+            const angle = speedToAngleA(speed, cfg.maxSpeed);
+            const p1 = polarToCartesian(A_CX, A_CY, baseR + dir * 2, angle);
+            const p2 = polarToCartesian(A_CX, A_CY, baseR + dir * 11, angle);
+
+            container.appendChild(
+              createSvgEl('line', {
+                x1: p1.x.toFixed(2),
+                y1: p1.y.toFixed(2),
+                x2: p2.x.toFixed(2),
+                y2: p2.y.toFixed(2),
+                stroke: color,
+                'stroke-width': '2.5',
+                'stroke-linecap': 'round'
+              })
+            );
+
+            const lp = polarToCartesian(A_CX, A_CY, isOuter ? baseR + 30 : baseR - 25, angle);
+            const txt = createSvgEl('text', {
+              x: lp.x.toFixed(2),
+              y: lp.y.toFixed(2),
+              fill: color,
+              'font-size': isOuter ? '18' : '14',
+              'font-weight': '700',
+              'text-anchor': 'middle',
+              'dominant-baseline': 'central'
+            });
+            txt.textContent = String(paceMin);
+            container.appendChild(txt);
+          });
+        }
+      }
+
+      function renderVersionA() {
+        const cfg = UNIT_CONFIG[state.unit];
+        renderVersionAScale(aOuterTicks, state.isSwapped ? 'pace' : 'speed', 'outer');
+        renderVersionAScale(aInnerTicks, state.isSwapped ? 'speed' : 'pace', 'inner');
+
+        aLabelOuter.textContent = state.isSwapped ? cfg.paceLabel : cfg.speedLabel;
+        aLabelInner.textContent = state.isSwapped ? cfg.speedLabel : cfg.paceLabel;
+        aRingStatus.textContent = state.isSwapped ? 'Outer: Pace' : 'Outer: Speed';
+
+        const cardBase = 'view-a-card bg-zinc-900/85 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-colors duration-200 border ';
+        if (state.isSwapped) {
+          aDotSpeed.className = 'w-2.5 h-2.5 rounded-full bg-white';
+          aDotPace.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]';
+          aCardSpeed.className = cardBase + 'border-zinc-700/80';
+          aCardPace.className = cardBase + 'border-rose-500/50';
+          aReadoutSpeed.classList.replace('text-rose-400', 'text-white');
+          aReadoutPace.classList.replace('text-white', 'text-rose-400');
+        } else {
+          aDotSpeed.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]';
+          aDotPace.className = 'w-2.5 h-2.5 rounded-full bg-white';
+          aCardSpeed.className = cardBase + 'border-rose-500/50';
+          aCardPace.className = cardBase + 'border-zinc-700/80';
+          aReadoutSpeed.classList.replace('text-white', 'text-rose-400');
+          aReadoutPace.classList.replace('text-rose-400', 'text-white');
+        }
+      }
+
+      // =========================================================================
+      // Version B Rendering (Retro 1960s Horizontal Sweep)
+      // =========================================================================
+      function renderVersionBBand(container, scaleType, bandPosition) {
+        container.innerHTML = '';
+        const cfg = UNIT_CONFIG[state.unit];
+        const isTop = bandPosition === 'top';
+        const color = isTop ? '#dffaf0' : '#ff6b4a';
+        const filterUrl = isTop ? 'url(#b-mint-glow)' : 'url(#b-amber-glow)';
+
+        if (scaleType === 'speed') {
+          for (let s = 0; s <= cfg.maxSpeed; s += 5) {
+            const isMajor = s % 10 === 0;
+            const angle = speedToAngleB(s, cfg.maxSpeed);
+
+            const y1 = isTop ? B_Y_TICK_TOP : B_Y_IN_TICK_TOP;
+            const y2 = isTop
+              ? (isMajor ? B_Y_TICK_MAJ_BOT : B_Y_TICK_MIN_BOT)
+              : (isMajor ? B_Y_IN_TICK_BOT : B_Y_IN_TICK_TOP + 8);
+
+            container.appendChild(
+              createSvgEl('line', {
+                x1: projectX(y1, angle).toFixed(2),
+                y1: y1.toFixed(2),
+                x2: projectX(y2, angle).toFixed(2),
+                y2: y2.toFixed(2),
+                stroke: color,
+                'stroke-width': isTop ? (isMajor ? '4.2' : '2.4') : (isMajor ? '2.6' : '1.5'),
+                'stroke-linecap': 'round',
+                opacity: isMajor ? '0.96' : '0.68',
+                filter: isMajor ? filterUrl : ''
+              })
+            );
+
+            if (isMajor) {
+              const numY = isTop ? B_Y_TOP_NUM : B_Y_IN_NUM;
+              const txt = createSvgEl('text', {
+                x: projectX(numY, angle).toFixed(2),
+                y: numY.toFixed(2),
+                fill: color,
+                'font-family': 'Antonio, Arial Narrow, sans-serif',
+                'font-size': isTop ? '52' : '24',
+                'font-weight': isTop ? '700' : '600',
+                'text-anchor': 'middle',
+                'dominant-baseline': 'central',
+                'letter-spacing': '-0.02em',
+                filter: filterUrl
+              });
+              txt.textContent = String(s);
+              container.appendChild(txt);
+            }
+          }
+        } else {
+          cfg.paceTicksB.forEach((paceMin) => {
+            const speed = cfg.paceNumerator / paceMin;
+            if (speed > cfg.maxSpeed + 0.05) return;
+
+            const angle = speedToAngleB(speed, cfg.maxSpeed);
+            const y1 = isTop ? B_Y_TICK_TOP : B_Y_IN_TICK_TOP;
+            const y2 = isTop ? B_Y_TICK_MAJ_BOT : B_Y_IN_TICK_BOT;
+
+            container.appendChild(
+              createSvgEl('line', {
+                x1: projectX(y1, angle).toFixed(2),
+                y1: y1.toFixed(2),
+                x2: projectX(y2, angle).toFixed(2),
+                y2: y2.toFixed(2),
+                stroke: color,
+                'stroke-width': isTop ? '4' : '2.8',
+                'stroke-linecap': 'round',
+                opacity: '0.95',
+                filter: filterUrl
+              })
+            );
+
+            const numY = isTop ? B_Y_TOP_NUM : B_Y_IN_NUM;
+            const txt = createSvgEl('text', {
+              x: projectX(numY, angle).toFixed(2),
+              y: numY.toFixed(2),
+              fill: color,
+              'font-family': 'Antonio, Arial Narrow, sans-serif',
+              'font-size': isTop ? '48' : '25',
+              'font-weight': '700',
+              'text-anchor': 'middle',
+              'dominant-baseline': 'central',
+              filter: filterUrl
+            });
+            txt.textContent = String(paceMin);
+            container.appendChild(txt);
+          });
+        }
+      }
+
+      function renderVersionB() {
+        const cfg = UNIT_CONFIG[state.unit];
+        renderVersionBBand(bTopScale, state.isSwapped ? 'pace' : 'speed', 'top');
+        renderVersionBBand(bBotScale, state.isSwapped ? 'speed' : 'pace', 'bottom');
+
+        bBadgeTop.textContent = `TOP: ${state.isSwapped ? cfg.paceShort : cfg.speedShort}`;
+        bBadgeBot.textContent = `INNER: ${state.isSwapped ? cfg.speedShort : cfg.paceShort}`;
+        bSwapLabel.textContent = state.isSwapped ? 'PCE / SPD' : 'SPD / PCE';
+
+        const mintTag = 'text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-200/10 text-emerald-100 border border-emerald-200/25';
+        const amberTag = 'text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30';
+
+        if (state.isSwapped) {
+          bPodSpeed.className = 'digital-pod is-secondary';
+          bPodPace.className = 'digital-pod is-primary';
+          bTagSpeed.className = amberTag;
+          bTagSpeed.textContent = 'Inner Scale';
+          bTagPace.className = mintTag;
+          bTagPace.textContent = 'Top Scale';
+          bReadoutSpeed.classList.replace('glow-mint', 'glow-amber');
+          bReadoutPace.classList.replace('glow-amber', 'glow-mint');
+        } else {
+          bPodSpeed.className = 'digital-pod is-primary';
+          bPodPace.className = 'digital-pod is-secondary';
+          bTagSpeed.className = mintTag;
+          bTagSpeed.textContent = 'Top Scale';
+          bTagPace.className = amberTag;
+          bTagPace.textContent = 'Inner Scale';
+          bReadoutSpeed.classList.replace('glow-amber', 'glow-mint');
+          bReadoutPace.classList.replace('glow-mint', 'glow-amber');
+        }
+      }
+
+      // =========================================================================
+      // Shared Rendering & Readout Updates
+      // =========================================================================
+      function renderAllGauges() {
+        renderVersionA();
+        renderVersionB();
+      }
+
+      function updateReadouts(speedVal) {
+        const cfg = UNIT_CONFIG[state.unit];
+        const speedText = speedVal.toFixed(1);
+
+        let paceText = '--';
+        let paceUnit = '';
+        let paceHms = 'STOPPED';
+
+        if (speedVal > 0.1) {
+          const paceMin = cfg.paceNumerator / speedVal;
+          paceText = paceMin >= 100 ? String(Math.round(paceMin)) : paceMin.toFixed(1);
+          paceUnit = 'min';
+          const totalSecs = Math.round(paceMin * 60);
+          const mins = Math.floor(totalSecs / 60);
+          const secs = totalSecs % 60;
+          paceHms = `${mins}m ${String(secs).padStart(2, '0')}s`;
+        }
+
+        // Sync Version A Digital Cards
+        aReadoutSpeed.textContent = speedText;
+        aReadoutSpeedUnit.textContent = cfg.speedUnit;
+        aReadoutPaceTitle.textContent = cfg.paceTitle;
+        aReadoutPace.textContent = paceText;
+        aReadoutPaceUnit.textContent = paceUnit;
+        aReadoutPaceHms.textContent = paceHms === 'STOPPED' ? 'Stopped' : paceHms;
+
+        // Sync Version B Digital Pods
+        bReadoutSpeed.textContent = speedText;
+        bReadoutSpeedUnit.textContent = cfg.speedUnit;
+        bReadoutPaceTitle.textContent = cfg.paceShort;
+        bReadoutPace.textContent = paceText;
+        bReadoutPaceUnit.textContent = paceUnit;
+        bReadoutPaceHms.textContent = paceHms;
+      }
+
+      function renderPresets() {
+        const cfg = UNIT_CONFIG[state.unit];
+        presetButtons.innerHTML = '';
+        const hoverAccent = state.mode === 'A' ? 'hover:border-rose-500/60' : 'hover:border-orange-500/60';
+
+        cfg.presets.forEach((val) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2 py-1 rounded-lg text-xs font-digital font-bold bg-zinc-950 border border-zinc-800 text-zinc-300 ${hoverAccent} hover:text-white active:scale-95 transition-all`;
+          btn.textContent = String(val);
+          btn.setAttribute('aria-label', `Set speed to ${val} ${cfg.speedUnit}`);
+          btn.addEventListener('click', () => {
+            stopDemo();
+            if (state.isGpsActive) stopGps();
+            setTargetSpeed(val);
+          });
+          presetButtons.appendChild(btn);
+        });
+      }
+
+      // =========================================================================
+      // Live GPS Tracking & Screen Wake Lock
+      // =========================================================================
+      function updateAccuracyPill() {
+        if (state.lastGpsAccuracy === null) {
+          gpsAccuracyPill.classList.add('hidden');
+          return;
+        }
+        if (state.unit === 'mi') {
+          const feet = Math.round(state.lastGpsAccuracy * 3.28084);
+          gpsAccuracyPill.textContent = `±${feet} ft`;
+        } else {
+          gpsAccuracyPill.textContent = `±${Math.round(state.lastGpsAccuracy)} m`;
+        }
+        gpsAccuracyPill.classList.remove('hidden');
+      }
+
+      function setGpsStatusUI(text, tone, sourceLabel) {
+        gpsStatusText.textContent = text;
+        gpsStatusWrap.classList.remove('border-zinc-800', 'border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50');
+
+        if (tone === 'live') {
+          gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+          gpsStatusWrap.classList.add('border-emerald-500/40');
+        } else if (tone === 'error') {
+          gpsStatusDot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+          gpsStatusWrap.classList.add('border-rose-500/50');
+        } else {
+          gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+          gpsStatusWrap.classList.add('border-amber-500/40');
+        }
+
+        if (sourceLabel) {
+          gpsSourcePill.textContent = sourceLabel;
+          gpsSourcePill.classList.remove('hidden');
+        } else {
+          gpsSourcePill.classList.add('hidden');
+        }
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          gpsWakelockPill.classList.remove('hidden');
+          state.wakeLock.addEventListener('release', () => {
+            gpsWakelockPill.classList.add('hidden');
+          });
+        } catch (err) {
+          // Wake Lock may be unavailable or denied in iframes; fail silently
+          gpsWakelockPill.classList.add('hidden');
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (state.wakeLock) {
+          try {
+            await state.wakeLock.release();
+          } catch (_) {
+            // Ignore release errors
+          }
+          state.wakeLock = null;
+        }
+        gpsWakelockPill.classList.add('hidden');
+      }
+
+      function onGpsPosition(position) {
+        if (!state.isGpsActive) return;
+
+        const { latitude, longitude, speed, accuracy } = position.coords;
+        const now = position.timestamp || Date.now();
+        state.lastGpsAccuracy = typeof accuracy === 'number' ? accuracy : null;
+        updateAccuracyPill();
+
+        let mps = null;
+        let source = 'GPS';
+
+        // 1. Prefer direct GPS hardware speed reading when available
+        if (typeof speed === 'number' && !Number.isNaN(speed) && speed >= 0) {
+          mps = speed;
+          source = 'GPS';
+        } else if (state.lastGpsFix) {
+          // 2. Fallback: calculate speed from distance / elapsed time
+          const dtSec = (now - state.lastGpsFix.time) / 1000;
+          if (dtSec >= 0.5) {
+            const distMeters = haversineMeters(state.lastGpsFix.lat, state.lastGpsFix.lon, latitude, longitude);
+            // Ignore tiny stationary GPS jitter smaller than 2m
+            mps = distMeters < 2 ? 0 : distMeters / dtSec;
+            source = 'Calc';
+          }
+        }
+
+        state.lastGpsFix = { lat: latitude, lon: longitude, time: now };
+
+        if (mps !== null) {
+          // Filter out sub-1 mph stationary drift so needle rests cleanly at 0
+          const cleanedMps = mps < 0.4 ? 0 : mps;
+          state.lastGpsMps = cleanedMps;
+          setSpeedFromMetersPerSecond(cleanedMps);
+          setGpsStatusUI('GPS Locked • Live Speed', 'live', source);
+        } else {
+          setGpsStatusUI('GPS Locked • Waiting for movement…', 'live', 'Fix');
+        }
+      }
+
+      function onGpsError(err) {
+        let msg = 'GPS unavailable';
+        if (err && err.code === 1) {
+          msg = 'Location denied — allow permission (or open outside preview iframe)';
+        } else if (err && err.code === 2) {
+          msg = 'GPS signal unavailable — move outdoors for clear sky';
+        } else if (err && err.code === 3) {
+          msg = 'GPS fix timed out — retrying…';
+          setGpsStatusUI(msg, 'acquiring', null);
+          return;
+        }
+        stopGps(true);
+        gpsStatusWrap.classList.remove('hidden');
+        setGpsStatusUI(msg, 'error', null);
+      }
+
+      function startGps() {
+        stopDemo();
+
+        if (!('geolocation' in navigator)) {
+          gpsStatusWrap.classList.remove('hidden');
+          setGpsStatusUI('Geolocation is not supported by this browser', 'error', null);
+          return;
+        }
+
+        state.isGpsActive = true;
+        state.lastGpsFix = null;
+        state.lastGpsAccuracy = null;
+        state.lastGpsMps = 0;
+        setTargetSpeed(0);
+
+        // Update button & bar UI
+        btnGps.setAttribute('aria-pressed', 'true');
+        btnGps.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/70 bg-emerald-500/15 text-emerald-200 active:scale-95 transition-all';
+        gpsBtnDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        gpsBtnLabel.textContent = 'GPS On';
+
+        simSliderWrap.classList.add('hidden');
+        gpsStatusWrap.classList.remove('hidden');
+        gpsAccuracyPill.classList.add('hidden');
+        setGpsStatusUI('Acquiring GPS signal…', 'acquiring', null);
+
+        requestWakeLock();
+
+        try {
+          state.gpsWatchId = navigator.geolocation.watchPosition(onGpsPosition, onGpsError, {
+            enableHighAccuracy: true,
+            maximumAge: 1000,
+            timeout: 12000
+          });
+        } catch (err) {
+          onGpsError({ code: 1 });
+        }
+      }
+
+      function stopGps(keepErrorBanner = false) {
+        if (state.gpsWatchId !== null && 'geolocation' in navigator) {
+          navigator.geolocation.clearWatch(state.gpsWatchId);
+          state.gpsWatchId = null;
+        }
+
+        state.isGpsActive = false;
+        state.lastGpsFix = null;
+        releaseWakeLock();
+
+        btnGps.setAttribute('aria-pressed', 'false');
+        btnGps.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 active:scale-95 transition-all';
+        gpsBtnDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+        gpsBtnLabel.textContent = 'Live GPS';
+
+        if (!keepErrorBanner) {
+          gpsStatusWrap.classList.add('hidden');
+        }
+        if (!state.isSimCollapsed) {
+          simSliderWrap.classList.remove('hidden');
+        }
+      }
+
+      function toggleGps() {
+        if (state.isGpsActive) {
+          stopGps();
+        } else {
+          startGps();
+        }
+      }
+
+      function updateControlStyles() {
+        const cfg = UNIT_CONFIG[state.unit];
+        const isA = state.mode === 'A';
+
+        // Mode Toggle Pills
+        const modeActiveA = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-rose-500 text-white shadow-sm';
+        const modeActiveB = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-orange-500 text-white shadow-sm';
+        const inactive = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-zinc-400 hover:text-zinc-200';
+
+        btnModeA.className = isA ? modeActiveA : inactive;
+        btnModeB.className = !isA ? modeActiveB : inactive;
+
+        // Unit Toggle Pills
+        const unitActive = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-zinc-800 text-white border border-zinc-700';
+        btnUnitMi.className = state.unit === 'mi' ? unitActive : inactive;
+        btnUnitKm.className = state.unit === 'km' ? unitActive : inactive;
+
+        // Demo Icon Accent
+        demoIcon.setAttribute('class', `w-3.5 h-3.5 ${isA ? 'text-rose-400' : 'text-orange-400'}`);
+
+        // Slider Bounds
+        speedSlider.max = String(cfg.maxSpeed);
+        speedSlider.value = String(state.targetSpeed);
+        sliderRangeLabel.textContent = `0–${cfg.maxSpeed} ${cfg.speedUnit}`;
+        renderPresets();
+      }
+
+      // =========================================================================
+      // Actions & State Transitions (GPS-Ready Speed Setter)
+      // =========================================================================
+      function setTargetSpeed(newSpeed) {
+        const cfg = UNIT_CONFIG[state.unit];
+        state.targetSpeed = Math.max(0, Math.min(cfg.maxSpeed, newSpeed));
+        speedSlider.value = String(state.targetSpeed);
+      }
+
+      /**
+       * Helper hook for future Geolocation API integration (converts m/s to active unit).
+       */
+      function setSpeedFromMetersPerSecond(mps) {
+        if (typeof mps !== 'number' || Number.isNaN(mps) || mps < 0) return;
+        const speedInActiveUnit = state.unit === 'mi' ? mps * 2.23694 : mps * 3.6;
+        setTargetSpeed(speedInActiveUnit);
+      }
+      window.__setSpeedMps = setSpeedFromMetersPerSecond;
+
+      function switchMode(newMode) {
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+
+        document.body.classList.toggle('mode-a', newMode === 'A');
+        document.body.classList.toggle('mode-b', newMode === 'B');
+        elViewA.classList.toggle('hidden', newMode !== 'A');
+        elViewB.classList.toggle('hidden', newMode !== 'B');
+
+        updateControlStyles();
+      }
+
+      function switchUnit(newUnit) {
+        if (state.unit === newUnit) return;
+        const oldTarget = state.targetSpeed;
+        const convertedTarget = newUnit === 'km' ? oldTarget * MPH_TO_KMH : oldTarget / MPH_TO_KMH;
+        const convertedDisplay = newUnit === 'km' ? state.displaySpeed * MPH_TO_KMH : state.displaySpeed / MPH_TO_KMH;
+
+        state.unit = newUnit;
+        const maxSpeed = UNIT_CONFIG[newUnit].maxSpeed;
+        state.targetSpeed = Math.max(0, Math.min(maxSpeed, Math.round(convertedTarget * 2) / 2));
+        state.displaySpeed = Math.max(0, Math.min(maxSpeed, convertedDisplay));
+
+        if (state.isGpsActive && state.lastGpsMps !== null) {
+          setSpeedFromMetersPerSecond(state.lastGpsMps);
+          updateAccuracyPill();
+        }
+
+        updateControlStyles();
+        renderAllGauges();
+        updateReadouts(state.displaySpeed);
+      }
+
+      function toggleSwapScales() {
+        state.isSwapped = !state.isSwapped;
+        renderAllGauges();
+      }
+
+      function stopDemo() {
+        if (!state.isDemoRunning) return;
+        state.isDemoRunning = false;
+        demoLabel.textContent = 'Demo';
+        demoIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
+        btnDemo.classList.remove('border-rose-500/70', 'bg-rose-500/15', 'text-rose-200');
+      }
+
+      function toggleDemo() {
+        if (state.isDemoRunning) {
+          stopDemo();
+        } else {
+          if (state.isGpsActive) stopGps();
+          state.isDemoRunning = true;
+          const cfg = UNIT_CONFIG[state.unit];
+          const normalized = Math.max(-1, Math.min(1, (state.targetSpeed / cfg.maxSpeed) * 2 - 1));
+          state.demoPhase = Math.asin(normalized);
+          demoLabel.textContent = 'Stop';
+          demoIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" />';
+          btnDemo.classList.add('border-rose-500/70', 'bg-rose-500/15', 'text-rose-200');
+        }
+      }
+
+      function toggleSimBar() {
+        state.isSimCollapsed = !state.isSimCollapsed;
+        if (state.isGpsActive) {
+          gpsStatusWrap.classList.toggle('hidden', state.isSimCollapsed);
+        } else {
+          simSliderWrap.classList.toggle('hidden', state.isSimCollapsed);
+          if (state.isSimCollapsed) gpsStatusWrap.classList.add('hidden');
+        }
+        controlBar.classList.toggle('is-collapsed', state.isSimCollapsed);
+        btnToggleSim.textContent = state.isSimCollapsed ? 'Show Bar' : 'Hide Sim';
+        btnToggleSim.setAttribute('aria-expanded', String(!state.isSimCollapsed));
+      }
+
+      // =========================================================================
+      // Event Listeners
+      // =========================================================================
+      btnModeA.addEventListener('click', () => switchMode('A'));
+      btnModeB.addEventListener('click', () => switchMode('B'));
+      btnUnitMi.addEventListener('click', () => switchUnit('mi'));
+      btnUnitKm.addEventListener('click', () => switchUnit('km'));
+      btnDemo.addEventListener('click', toggleDemo);
+      btnGps.addEventListener('click', toggleGps);
+      btnToggleSim.addEventListener('click', toggleSimBar);
+
+      // Re-acquire Wake Lock if the tab returns to foreground while GPS is active
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.isGpsActive && !state.wakeLock) {
+          requestWakeLock();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        if (state.isGpsActive) stopGps();
+      });
+
+      // Swap Scales Triggers (Version A center hub + Version B pivot hood & button)
+      [aCenterHub, bPivotHit, bBtnSwap].forEach((el) => {
+        el.addEventListener('click', toggleSwapScales);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleSwapScales();
+          }
+        });
+      });
+
+      speedSlider.addEventListener('input', (e) => {
+        stopDemo();
+        if (state.isGpsActive) stopGps();
+        setTargetSpeed(parseFloat(e.target.value));
+      });
+
+      // =========================================================================
+      // Smooth Animation Loop (Drives Both Needles & Digital Readouts)
+      // =========================================================================
+      function animate(timestamp) {
+        if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+        const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.1);
+        state.lastFrameTime = timestamp;
+
+        const cfg = UNIT_CONFIG[state.unit];
+
+        if (state.isDemoRunning) {
+          state.demoPhase += dt * 0.85;
+          const wave = (Math.sin(state.demoPhase) + 1) / 2;
+          state.targetSpeed = wave * cfg.maxSpeed;
+          speedSlider.value = String(state.targetSpeed.toFixed(1));
+        }
+
+        const diff = state.targetSpeed - state.displaySpeed;
+        if (Math.abs(diff) > 0.01) {
+          state.displaySpeed += diff * Math.min(1, dt * 10);
+        } else {
+          state.displaySpeed = state.targetSpeed;
+        }
+
+        // Update both needles so switching A <-> B is completely seamless
+        const angleA = speedToAngleA(state.displaySpeed, cfg.maxSpeed);
+        const angleB = speedToAngleB(state.displaySpeed, cfg.maxSpeed);
+        aNeedleGroup.setAttribute('transform', `rotate(${angleA.toFixed(2)} ${A_CX} ${A_CY})`);
+        bNeedle.setAttribute('transform', `rotate(${angleB.toFixed(2)} ${B_CX} ${B_CY})`);
+
+        updateReadouts(state.displaySpeed);
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // Initialization
+      // =========================================================================
+      initVersionAStatic();
+      updateControlStyles();
+      renderAllGauges();
+      updateReadouts(state.displaySpeed);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
