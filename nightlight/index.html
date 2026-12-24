@@ -1,0 +1,581 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Nightlight Dimmer</title>
+
+    <!-- Full-Screen Mobile Web App (PWA) Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nightlight">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Nightlight">
+    <meta id="theme-color-meta" name="theme-color" content="#808080">
+
+    <!-- Inline SVG Favicon for Browser Tabs -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111114'/%3E%3Cpath d='M62 24a26 26 0 1 0 14 48A22 22 0 1 1 62 24z' fill='%23f5f5f5'/%3E%3Ccircle cx='70' cy='30' r='6' fill='%23ef4444'/%3E%3C/svg%3E">
+
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ensure full dynamic viewport height on mobile devices without scrolling */
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Respect device notch and home indicator in full-screen standalone mode */
+        .safe-top {
+            padding-top: max(1.25rem, env(safe-area-inset-top));
+        }
+
+        .safe-bottom {
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+
+        /* Custom large, thumb-friendly range slider styling */
+        input[type="range"].dimmer-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 44px;
+            background: transparent;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        input[type="range"].dimmer-slider:focus {
+            outline: none;
+        }
+
+        /* Slider Track - WebKit */
+        input[type="range"].dimmer-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 16px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: var(--track-bg, linear-gradient(to right, #000000, #ffffff));
+        }
+
+        /* Slider Thumb - WebKit */
+        input[type="range"].dimmer-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 36px;
+            width: 36px;
+            border-radius: 9999px;
+            background: var(--thumb-bg, #ffffff);
+            border: 3px solid var(--thumb-border, #18181b);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+            margin-top: -11px;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].dimmer-slider:active::-webkit-slider-thumb {
+            transform: scale(1.12);
+        }
+
+        /* Slider Track - Firefox */
+        input[type="range"].dimmer-slider::-moz-range-track {
+            width: 100%;
+            height: 16px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: var(--track-bg, linear-gradient(to right, #000000, #ffffff));
+        }
+
+        /* Slider Thumb - Firefox */
+        input[type="range"].dimmer-slider::-moz-range-thumb {
+            height: 32px;
+            width: 32px;
+            border-radius: 9999px;
+            background: var(--thumb-bg, #ffffff);
+            border: 3px solid var(--thumb-border, #18181b);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].dimmer-slider:active::-moz-range-thumb {
+            transform: scale(1.12);
+        }
+
+        /* Smooth fade for hiding/showing controls */
+        .ui-fade {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .ui-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+    </style>
+</head>
+<body id="light-surface" class="font-sans flex flex-col justify-between relative">
+
+    <!-- Top Subtle Status Bar (Tapping the open screen toggles UI visibility) -->
+    <header id="top-bar" class="ui-fade safe-top w-full px-5 sm:pt-6 flex items-center justify-between pointer-events-none z-10">
+        <!-- Brightness Readout Pill -->
+        <div id="status-pill" class="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs sm:text-sm font-medium text-neutral-200 shadow-lg">
+            <span id="mode-dot" class="w-2.5 h-2.5 rounded-full bg-white shadow-sm"></span>
+            <span id="mode-label">White Light</span>
+            <span class="opacity-40">•</span>
+            <span id="percent-label" class="tabular-nums font-semibold">50%</span>
+        </div>
+
+        <!-- Keep Screen Awake Button (Screen Wake Lock API) -->
+        <button id="wakelock-btn" type="button" aria-label="Toggle Keep Screen Awake"
+            class="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs sm:text-sm font-medium text-neutral-300 hover:bg-black/70 active:scale-95 transition shadow-lg">
+            <!-- Eye / Awake Icon -->
+            <svg id="wakelock-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+            <span id="wakelock-text">Keep Awake</span>
+        </button>
+    </header>
+
+    <!-- Center Tap Zone: Allows tapping the background to hide/show controls for pure uninterrupted light -->
+    <main id="tap-zone" class="flex-1 w-full flex items-center justify-center cursor-pointer" title="Tap to hide or show controls">
+        <p id="tap-hint" class="ui-fade text-xs sm:text-sm px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-sm text-neutral-200/80 border border-white/10 select-none pointer-events-none">
+            Tap anywhere to hide controls
+        </p>
+    </main>
+
+    <!-- Bottom Floating Control Dock -->
+    <footer id="control-dock" class="ui-fade safe-bottom w-full px-4 sm:pb-8 flex justify-center z-20">
+        <div id="dock-card" class="w-full max-w-lg rounded-3xl bg-black/65 backdrop-blur-xl border border-white/15 p-4 sm:p-5 shadow-2xl flex flex-col gap-4">
+            
+            <!-- Top Row: Mode Switcher & Quick Presets -->
+            <div class="flex items-center justify-between gap-3">
+                <!-- White / Red Mode Toggle -->
+                <button id="red-mode-btn" type="button" aria-pressed="false"
+                    class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-sm font-medium text-neutral-100 transition">
+                    <span id="red-indicator" class="w-3 h-3 rounded-full bg-red-600 ring-2 ring-red-400/40 transition"></span>
+                    <span id="red-mode-text">Red Mode: Off</span>
+                </button>
+
+                <!-- Quick Low / Mid / Off Buttons for easy nighttime tapping -->
+                <div class="flex items-center gap-1.5">
+                    <button type="button" data-preset="0"
+                        class="preset-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-medium text-neutral-200 border border-white/10 transition">
+                        0%
+                    </button>
+                    <button type="button" data-preset="20"
+                        class="preset-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-medium text-neutral-200 border border-white/10 transition">
+                        20%
+                    </button>
+                    <button type="button" data-preset="50"
+                        class="preset-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-medium text-neutral-200 border border-white/10 transition">
+                        50%
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Brightness Slider (Black -> White or Black -> Red) -->
+            <div class="flex items-center gap-3">
+                <!-- Minimum Brightness Icon (Black / Dark) -->
+                <button id="min-btn" type="button" aria-label="Set brightness to 0%"
+                    class="p-2 rounded-xl text-neutral-400 hover:text-white active:scale-90 transition shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+
+                <!-- Range Slider starting at 50% -->
+                <div class="flex-1 flex items-center">
+                    <input id="brightness-slider" type="range" min="0" max="100" value="50" step="1"
+                        aria-label="Screen brightness slider"
+                        class="dimmer-slider">
+                </div>
+
+                <!-- Maximum Brightness Icon (Full White / Full Red) -->
+                <button id="max-btn" type="button" aria-label="Set brightness to 100%"
+                    class="p-2 rounded-xl text-neutral-300 hover:text-white active:scale-90 transition shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Subtle Toast Message Box (replaces alert/confirm) -->
+    <div id="toast-box" role="status" aria-live="polite"
+        class="fixed top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-xs sm:text-sm text-neutral-200 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-30 whitespace-nowrap">
+    </div>
+
+    <script>
+        (function () {
+            // Application State (Starts at 50% brightness in White Mode)
+            const state = {
+                brightness: 50,
+                redMode: false,
+                uiHidden: false,
+                wakeLock: null,
+                wakeLockActive: false
+            };
+
+            // DOM Elements
+            const surface = document.getElementById('light-surface');
+            const slider = document.getElementById('brightness-slider');
+            const percentLabel = document.getElementById('percent-label');
+            const modeLabel = document.getElementById('mode-label');
+            const modeDot = document.getElementById('mode-dot');
+            const redModeBtn = document.getElementById('red-mode-btn');
+            const redModeText = document.getElementById('red-mode-text');
+            const redIndicator = document.getElementById('red-indicator');
+            const minBtn = document.getElementById('min-btn');
+            const maxBtn = document.getElementById('max-btn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+            const tapZone = document.getElementById('tap-zone');
+            const topBar = document.getElementById('top-bar');
+            const controlDock = document.getElementById('control-dock');
+            const tapHint = document.getElementById('tap-hint');
+            const dockCard = document.getElementById('dock-card');
+            const statusPill = document.getElementById('status-pill');
+            const wakeLockBtn = document.getElementById('wakelock-btn');
+            const wakeLockText = document.getElementById('wakelock-text');
+            const toastBox = document.getElementById('toast-box');
+            const themeColorMeta = document.getElementById('theme-color-meta');
+
+            let toastTimeout = null;
+            let hintTimeout = null;
+
+            /**
+             * Generates a crisp PNG home-screen icon using an offscreen canvas and
+             * registers both the Apple Touch Icon and a standalone Web App Manifest.
+             */
+            function setupAppIconsAndManifest() {
+                try {
+                    const createIconDataUrl = (size) => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+
+                        // Dark charcoal background
+                        ctx.fillStyle = '#111114';
+                        ctx.fillRect(0, 0, size, size);
+
+                        // Subtle radial glow behind the moon
+                        const glow = ctx.createRadialGradient(
+                            size * 0.48, size * 0.5, size * 0.05,
+                            size * 0.48, size * 0.5, size * 0.42
+                        );
+                        glow.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+                        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.fillStyle = glow;
+                        ctx.fillRect(0, 0, size, size);
+
+                        // Crescent moon icon
+                        ctx.fillStyle = '#f5f5f5';
+                        ctx.beginPath();
+                        ctx.arc(size * 0.48, size * 0.52, size * 0.27, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#111114';
+                        ctx.beginPath();
+                        ctx.arc(size * 0.59, size * 0.44, size * 0.22, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Subtle red accent dot representing Red Mode
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.arc(size * 0.71, size * 0.29, size * 0.065, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        return canvas.toDataURL('image/png');
+                    };
+
+                    // Attach Apple Touch Icon (180x180) for iOS Home Screen
+                    const appleIconUrl = createIconDataUrl(180);
+                    const appleLink = document.createElement('link');
+                    appleLink.rel = 'apple-touch-icon';
+                    appleLink.sizes = '180x180';
+                    appleLink.href = appleIconUrl;
+                    document.head.appendChild(appleLink);
+
+                    // Attach dynamic Web App Manifest for Android / Chrome standalone install
+                    const manifestIconUrl = createIconDataUrl(512);
+                    const manifest = {
+                        name: 'Nightlight Dimmer',
+                        short_name: 'Nightlight',
+                        description: 'Minimalist room dimmer with Red Mode for nighttime navigation.',
+                        start_url: window.location.href,
+                        display: 'standalone',
+                        orientation: 'portrait',
+                        background_color: '#000000',
+                        theme_color: '#000000',
+                        icons: [
+                            {
+                                src: manifestIconUrl,
+                                sizes: '512x512',
+                                type: 'image/png',
+                                purpose: 'any maskable'
+                            }
+                        ]
+                    };
+
+                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const manifestLink = document.createElement('link');
+                    manifestLink.rel = 'manifest';
+                    manifestLink.href = URL.createObjectURL(manifestBlob);
+                    document.head.appendChild(manifestLink);
+                } catch (_) {
+                    // Fallback gracefully if canvas or Blob APIs are restricted
+                }
+            }
+
+            /**
+             * Displays a non-intrusive status message in the toast pill.
+             * @param {string} message - Text to display
+             */
+            function showToast(message) {
+                toastBox.textContent = message;
+                toastBox.classList.remove('opacity-0');
+                toastBox.classList.add('opacity-100');
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastBox.classList.remove('opacity-100');
+                    toastBox.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            /**
+             * Applies the current brightness (0-100) and color mode (White vs Red)
+             * to the background and adapts UI accents so Red Mode emits zero harsh white light.
+             */
+            function renderLight() {
+                const level = Math.max(0, Math.min(100, Number(state.brightness)));
+                const channel = Math.round((level / 100) * 255);
+                const bgColor = state.redMode
+                    ? `rgb(${channel}, 0, 0)`
+                    : `rgb(${channel}, ${channel}, ${channel})`;
+
+                // Update background color: Black (0) -> White (255,255,255) or Red (255,0,0)
+                surface.style.backgroundColor = bgColor;
+
+                // Match mobile status bar / theme color to the current light level
+                if (themeColorMeta) {
+                    themeColorMeta.setAttribute('content', bgColor);
+                }
+
+                // Sync slider and readout
+                slider.value = level;
+                percentLabel.textContent = `${level}%`;
+
+                // Adapt UI theme for Red Mode so buttons and text stay eye-safe in the dark
+                if (state.redMode) {
+                    modeLabel.textContent = 'Red Mode';
+                    modeDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shadow-sm';
+                    redModeText.textContent = 'Red Mode: On';
+                    redModeBtn.setAttribute('aria-pressed', 'true');
+
+                    // Shift slider track and thumb to red palette
+                    slider.style.setProperty('--track-bg', 'linear-gradient(to right, #000000, #dc2626)');
+                    slider.style.setProperty('--thumb-bg', '#ef4444');
+                    slider.style.setProperty('--thumb-border', '#2a0505');
+
+                    // Subtle crimson tint on UI controls so no blue/white glare occurs
+                    dockCard.className = 'w-full max-w-lg rounded-3xl bg-black/75 backdrop-blur-xl border border-red-900/60 p-4 sm:p-5 shadow-2xl flex flex-col gap-4';
+                    statusPill.className = 'pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/70 backdrop-blur-md border border-red-900/60 text-xs sm:text-sm font-medium text-red-400 shadow-lg';
+                    redModeBtn.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-red-950/80 hover:bg-red-900/80 active:scale-95 border border-red-600/60 text-sm font-medium text-red-300 transition';
+                    redIndicator.className = 'w-3 h-3 rounded-full bg-red-500 ring-2 ring-red-400/70 shadow-[0_0_8px_rgba(239,68,68,0.8)] transition';
+                    minBtn.className = 'p-2 rounded-xl text-red-800 hover:text-red-400 active:scale-90 transition shrink-0';
+                    maxBtn.className = 'p-2 rounded-xl text-red-500 hover:text-red-300 active:scale-90 transition shrink-0';
+                    toastBox.className = 'fixed top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/85 backdrop-blur-md border border-red-900/60 text-xs sm:text-sm text-red-400 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-30 whitespace-nowrap';
+
+                    presetBtns.forEach(btn => {
+                        btn.className = 'preset-btn px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/60 active:scale-95 text-xs font-medium text-red-400 border border-red-900/50 transition';
+                    });
+                    updateWakeLockStyles();
+                } else {
+                    modeLabel.textContent = 'White Light';
+                    modeDot.className = 'w-2.5 h-2.5 rounded-full bg-white shadow-sm';
+                    redModeText.textContent = 'Red Mode: Off';
+                    redModeBtn.setAttribute('aria-pressed', 'false');
+
+                    // Shift slider track and thumb to monochrome white-to-black palette
+                    slider.style.setProperty('--track-bg', 'linear-gradient(to right, #000000, #ffffff)');
+                    slider.style.setProperty('--thumb-bg', '#ffffff');
+                    slider.style.setProperty('--thumb-border', '#18181b');
+
+                    // Neutral dark glassmorphic controls
+                    dockCard.className = 'w-full max-w-lg rounded-3xl bg-black/65 backdrop-blur-xl border border-white/15 p-4 sm:p-5 shadow-2xl flex flex-col gap-4';
+                    statusPill.className = 'pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs sm:text-sm font-medium text-neutral-200 shadow-lg';
+                    redModeBtn.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-sm font-medium text-neutral-100 transition';
+                    redIndicator.className = 'w-3 h-3 rounded-full bg-red-600 ring-2 ring-red-400/40 transition';
+                    minBtn.className = 'p-2 rounded-xl text-neutral-400 hover:text-white active:scale-90 transition shrink-0';
+                    maxBtn.className = 'p-2 rounded-xl text-neutral-300 hover:text-white active:scale-90 transition shrink-0';
+                    toastBox.className = 'fixed top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-xs sm:text-sm text-neutral-200 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-30 whitespace-nowrap';
+
+                    presetBtns.forEach(btn => {
+                        btn.className = 'preset-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-medium text-neutral-200 border border-white/10 transition';
+                    });
+                    updateWakeLockStyles();
+                }
+            }
+
+            /**
+             * Updates the Keep Screen Awake button styling based on active state and Red Mode.
+             */
+            function updateWakeLockStyles() {
+                if (state.redMode) {
+                    wakeLockBtn.className = state.wakeLockActive
+                        ? 'pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-950/90 backdrop-blur-md border border-red-500/70 text-xs sm:text-sm font-medium text-red-300 active:scale-95 transition shadow-lg'
+                        : 'pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/70 backdrop-blur-md border border-red-900/60 text-xs sm:text-sm font-medium text-red-400/80 active:scale-95 transition shadow-lg';
+                } else {
+                    wakeLockBtn.className = state.wakeLockActive
+                        ? 'pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/25 backdrop-blur-md border border-white/40 text-xs sm:text-sm font-semibold text-white active:scale-95 transition shadow-lg'
+                        : 'pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs sm:text-sm font-medium text-neutral-300 hover:bg-black/70 active:scale-95 transition shadow-lg';
+                }
+                wakeLockText.textContent = state.wakeLockActive ? 'Awake: On' : 'Keep Awake';
+            }
+
+            /**
+             * Requests or releases the browser Screen Wake Lock so the phone
+             * does not dim or lock while navigating a dark room.
+             */
+            async function toggleWakeLock() {
+                if (!('wakeLock' in navigator)) {
+                    showToast('Keep Awake is not supported in this browser');
+                    return;
+                }
+
+                try {
+                    if (state.wakeLockActive && state.wakeLock) {
+                        await state.wakeLock.release();
+                        state.wakeLock = null;
+                        state.wakeLockActive = false;
+                        updateWakeLockStyles();
+                        showToast('Screen sleep restored');
+                    } else {
+                        state.wakeLock = await navigator.wakeLock.request('screen');
+                        state.wakeLockActive = true;
+                        updateWakeLockStyles();
+                        showToast('Screen will stay awake');
+
+                        state.wakeLock.addEventListener('release', () => {
+                            state.wakeLockActive = false;
+                            state.wakeLock = null;
+                            updateWakeLockStyles();
+                        });
+                    }
+                } catch (err) {
+                    state.wakeLockActive = false;
+                    updateWakeLockStyles();
+                    showToast('Unable to enable Keep Awake');
+                }
+            }
+
+            /**
+             * Toggles hiding/showing all UI controls when tapping the main light area.
+             */
+            function toggleUI() {
+                state.uiHidden = !state.uiHidden;
+                if (state.uiHidden) {
+                    topBar.classList.add('ui-hidden');
+                    controlDock.classList.add('ui-hidden');
+                    tapHint.classList.add('ui-hidden');
+                } else {
+                    topBar.classList.remove('ui-hidden');
+                    controlDock.classList.remove('ui-hidden');
+                }
+            }
+
+            // Event Listeners
+            slider.addEventListener('input', (e) => {
+                state.brightness = Number(e.target.value);
+                renderLight();
+            });
+
+            redModeBtn.addEventListener('click', () => {
+                state.redMode = !state.redMode;
+                renderLight();
+            });
+
+            minBtn.addEventListener('click', () => {
+                state.brightness = 0;
+                renderLight();
+            });
+
+            maxBtn.addEventListener('click', () => {
+                state.brightness = 100;
+                renderLight();
+            });
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.brightness = Number(btn.dataset.preset);
+                    renderLight();
+                });
+            });
+
+            tapZone.addEventListener('click', toggleUI);
+            wakeLockBtn.addEventListener('click', toggleWakeLock);
+
+            // Keyboard support for desktop users (Arrow keys adjust brightness, 'R' toggles Red Mode)
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    state.brightness = Math.min(100, state.brightness + 5);
+                    renderLight();
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    state.brightness = Math.max(0, state.brightness - 5);
+                    renderLight();
+                } else if (e.key.toLowerCase() === 'r') {
+                    state.redMode = !state.redMode;
+                    renderLight();
+                }
+            });
+
+            // Re-acquire wake lock automatically if user switches back to the tab
+            document.addEventListener('visibilitychange', async () => {
+                if (document.visibilityState === 'visible' && state.wakeLockActive && !state.wakeLock) {
+                    try {
+                        state.wakeLock = await navigator.wakeLock.request('screen');
+                    } catch (_) {
+                        // Silently ignore if browser denies re-acquisition
+                    }
+                }
+            });
+
+            // Fade out the center tap hint after a few seconds so the screen stays clean
+            hintTimeout = setTimeout(() => {
+                tapHint.classList.add('ui-hidden');
+            }, 3500);
+
+            // Initialize custom app icons, standalone manifest, and initial 50% render
+            setupAppIconsAndManifest();
+            renderLight();
+        })();
+    </script>
+</body>
+</html>
+```
